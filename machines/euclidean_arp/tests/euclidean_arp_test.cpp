@@ -594,6 +594,38 @@ static void screen() {
     require(std::strcmp(bottom.text, "C-1") == 0);
 }
 
+// Projects saved with 1.0 (seven styles) keep their STYLE: its seven bucket
+// centres and its untouched default. Every 1.1 centre, and 1.1's default, read
+// as before.
+static void saved_styles() {
+    const u32 legacy[7] = {arp::Up, arp::Down, arp::UpDown, arp::DownUp, arp::Order, arp::Random, arp::Chord};
+    for (u32 i = 0; i < 7; ++i) {
+        Host old;
+        old.set(1, i, 7);
+        require(arp::read_params(old.controls).style == legacy[i]);
+    }
+    for (double fallback : {0.071429, 0.025}) {  // 1.0's default, then 1.1's
+        for (i32 word : {static_cast<i32>(fallback * 2147483647.0), static_cast<i32>(fallback * 2147483647.0 + 0.5)}) {
+            Host fresh;
+            fresh.controls.value[1] = word;
+            require(arp::read_params(fresh.controls).style == arp::Up);
+        }
+    }
+    for (u32 i = 0; i < arp::kStyles; ++i) {
+        Host now;
+        now.set(1, i, arp::kStyles);
+        require(arp::read_params(now.controls).style == 1 + i);
+    }
+    // No 1.0 centre is a 1.1 centre, which is what tells them apart.
+    for (u32 i = 0; i < 7; ++i)
+        for (u32 j = 0; j < arp::kStyles; ++j) {
+            Host a, b;
+            a.set(1, i, 7);
+            b.set(1, j, arp::kStyles);
+            require(a.controls.value[1] != b.controls.value[1]);
+        }
+}
+
 int main() {
     static_assert(sizeof(arp::State) <= player::state_bytes, "State fits the SDK's area");
     euclid();
@@ -604,6 +636,7 @@ int main() {
     rates_and_event_drains();
     gates();
     styles();
+    saved_styles();
     shared_patterns();
     chord_of_eight();
     chance();

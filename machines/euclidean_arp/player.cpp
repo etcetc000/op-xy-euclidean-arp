@@ -79,13 +79,29 @@ inline u32 smaller(u32 a, u32 b) { return a < b ? a : b; }
 inline u32 divide(u32 n, u32 d) { return n == d ? 1 : opxy::divide::quotient16(n, d); }
 inline u32 modulo(u32 n, u32 d) { return n - d * divide(n, d); }
 
+// STYLE grew from 7 patterns (1.0) to 20 (1.1). The SDK stores a turned enum
+// as the exact centre of its choice's bucket, and no 7-choice centre is a
+// 20-choice centre, so a word that is not one of the twenty centres was saved
+// by 1.0 (one of its seven centres, or its untouched default). It keeps its
+// 1.0 pattern: up, down, up/dn, dn/up, order, rand, chord.
+const u32 kLegacyStyles = 7;
+const u8 kLegacyStyle[kLegacyStyles] = {Up, Down, UpDown, DownUp, Order, Random, Chord};
+
+inline u32 read_style(i32 value) {
+    using opxy::player::choice;
+    const u32 bucket = choice(value, kStyles);
+    const u32 width = 0x7fffffffu / kStyles;
+    if (static_cast<u32>(value) == bucket * width + width / 2) return 1 + bucket;
+    return kLegacyStyle[choice(value, kLegacyStyles)];
+}
+
 inline Params read_params(const Controls& c) {
     using opxy::player::choice;
     // Nine choices, so that projects saved with 1/4, 1/8, 1/16 and 1/32 keep them.
     static const u16 rates[kRates] = {320, 240, 160, 120, 80, 60, 40, 30, 20};
     Params p;
     p.rate = rates[choice(c.value[0], kRates)];
-    p.style = 1 + choice(c.value[1], kStyles);
+    p.style = read_style(c.value[1]);
     p.octaves = 1 + choice(c.value[2], kOctaves);
     p.gate = 10 + 5 * choice(c.value[3], 19);
     p.steps = 1 + choice(c.value[4], kMaxSteps);

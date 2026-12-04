@@ -55,8 +55,15 @@ Where a check uses a chord, step-sequence C, E, G into step 1 with a note length
 26. **Slowest.** About 40 BPM, `1/2t`, GATE `100%`, hold two keys. Pass: notes change on time without overlapping or hanging.
 27. **Saved project on a new build.** Reopen the project from check 15. Pass: the arp and all eight values return.
 28. **Fresh start.** Release all keys, then press one. Pass: the first note comes at once, and the tick starts at the top of the ring.
+29. **A 1.0 project keeps its STYLE.** On a 1.0.0 build, save one project with STYLE `rand` and one where STYLE was never turned. Install this build and open both. Pass: STYLE shows `rand` and `up`, and plays them. Then turn STYLE one click each way from `rand`: it moves to `rand` or `std+` (the first click starts from where the 1.0 value sits among the 20 choices), and after that one pattern per click.
 
 ## Results
+
+### 1.1.1
+
+2026-12-03, OS 1.2.1: check 29 passed. Projects saved on build `all-013` (Euclidean Arp 1.0.0) opened on `all-014` (this code) with STYLE `rand` and, untouched, `up`, and played them. From `rand`, the first click up stayed on `rand` and the first click down went to `std+`; after that each click moved one pattern.
+
+1.1.1 changes only how STYLE reads a stored value: every value 1.1.0 stores reads as before (host tests cover all twenty), so checks 1 to 28 carry over from 1.1.0.
 
 ### 1.1.0
 

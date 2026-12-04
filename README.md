@@ -17,7 +17,7 @@ Press any encoder to switch pages.
 - The arpeggio moves to its next note on hits only.
 - **First note:** keys that arrive together, such as a sequenced chord, start on the next player step, and STYLE decides which note plays first. A key that arrives on its own waits about 15 ms for the rest of a hand-played chord, so the first note is chosen from every key in it and nothing is struck twice. The steps still count from the first key.
 - CHANCE is the probability that each hit plays. Skipped hits still move the arpeggio to its next note. Values marked `*` always play the first hit of each loop.
-- **Saved projects:** STYLE grew from 7 to 20 patterns in 1.1.0. A project saved with an earlier version may open with a different STYLE; the other controls are unchanged.
+- **Saved projects:** STYLE grew from 7 to 20 patterns in 1.1. A project saved with 1.0 opens with the STYLE it was saved with: the player recognises 1.0's stored values, which never equal 1.1's. The first turn of STYLE in such a project can land one pattern off, or stay put for one click, because the OP-XY steps the control from where the 1.0 value sits among the 20 choices; after that it moves one pattern per click.
 
 ## Patterns
 
