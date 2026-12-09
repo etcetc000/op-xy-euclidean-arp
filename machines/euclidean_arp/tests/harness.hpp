@@ -39,8 +39,8 @@ struct Host {
     }
     void configure(u32 rate, u32 style, u32 octaves, u32 gate_percent, u32 steps, u32 hits, u32 rotate, u32 chance,
                    bool keep_first = false) {
-        // STYLE lists the patterns after Off.
-        set(0, rate, arp::kRates); set(1, style - 1, arp::kStyles); set(2, octaves - 1, 4); set(3, (gate_percent - 10) / 5, 19);
+        // STYLE's knob order (kStyleOrder) differs from the patterns' own.
+        set(0, rate, arp::kRates); set(1, arp::style_slot(style), arp::kStyles); set(2, octaves - 1, 4); set(3, (gate_percent - 10) / 5, 19);
         set(4, steps - 1, 16); set(5, hits, 17); set(6, rotate, 16); set(7, keep_first ? 40 - chance / 5 : chance / 5, 41);
     }
 

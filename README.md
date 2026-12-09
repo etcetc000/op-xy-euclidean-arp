@@ -9,7 +9,7 @@ Press any encoder to switch pages.
 | Encoder | Page 1 | Page 2 |
 |---|---|---|
 | 1 | RATE: 1/2t, 1/4, 1/4t, 1/8, 1/8t, 1/16, 1/16t, 1/32, 1/32t | STEPS: 1 to 16 |
-| 2 | STYLE: 20 patterns, from up to chd/1 (see Patterns) | HITS: 0 to STEPS |
+| 2 | STYLE: 20 patterns, from pinky to chd/1 (see Patterns) | HITS: 0 to STEPS |
 | 3 | OCTAVE: 1 to 4 | ROTATE: 0 to STEPS - 1 |
 | 4 | GATE: 10% to 100% | CHANCE: 0% to 100%, then 95%* to 0%* |
 
@@ -17,11 +17,11 @@ Press any encoder to switch pages.
 - The arpeggio moves to its next note on hits only.
 - **First note:** keys that arrive together, such as a sequenced chord, start on the next player step, and STYLE decides which note plays first. A key that arrives on its own waits about 15 ms for the rest of a hand-played chord, so the first note is chosen from every key in it and nothing is struck twice. The steps still count from the first key.
 - CHANCE is the probability that each hit plays. Skipped hits still move the arpeggio to its next note. Values marked `*` always play the first hit of each loop.
-- **Saved projects:** STYLE grew from 7 to 20 patterns in 1.1. A project saved with 1.0 opens with the STYLE it was saved with: the player recognises 1.0's stored values, which never equal 1.1's. The first turn of STYLE in such a project can land one pattern off, or stay put for one click, because the OP-XY steps the control from where the 1.0 value sits among the 20 choices; after that it moves one pattern per click.
+- **Saved projects:** STYLE grew from 7 to 20 patterns in 1.1. The knob's order is chosen so that a project saved with 1.0 opens with the STYLE it was saved with, and turning STYLE moves to the neighbouring pattern shown, from the first click: 1.0's seven patterns sit on the positions their saved values fall on (up 2nd, down 5th, up/dn 8th, dn/up 10th, order 13th, rand 16th, chord 19th). So the knob runs `pinky`, `up`, `stu+`, `stu-`, `down`, `std-`, `std+`, `up/dn`, `u/d+`, `dn/up`, `d/u+`, `thmb`, `order`, `conv`, `divrg`, `rand`, `shuf`, `drunk`, `chord`, `chd/1`.
 
 ## Patterns
 
-The patterns are the same as in Chain Arp and Seed Arp, in the same order. They work on the held notes, sorted low to high and repeated across OCTAVE. N is the number of notes in that list. The examples use C E G B held, with OCTAVE 1 (N = 4). A pattern moves on at each hit.
+The patterns are the same as in Chain Arp and Seed Arp; only their order on the STYLE knob differs (see Saved projects). The table follows the other players' order. They work on the held notes, sorted low to high and repeated across OCTAVE. N is the number of notes in that list. The examples use C E G B held, with OCTAVE 1 (N = 4). A pattern moves on at each hit.
 
 | Label | Behaviour | Cycle length (steps) | Example |
 |---|---|---|---|

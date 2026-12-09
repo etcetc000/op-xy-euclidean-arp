@@ -1,6 +1,11 @@
 #include <algorithm>
 #include <cstring>
+#include <fstream>
+#include <sstream>
+#include <string>
 #include "harness.hpp"
+// The SDK's own enum editor: what one encoder detent does to a stored control word.
+#include <opxy/../../platform/opxy-1.2.1/player_controls.hpp>
 
 enum { R2T, R4, R4T, R8, R8T, R16, R16T, R32, R32T };
 static const u32 kRateSteps[arp::kRates] = {320, 240, 160, 120, 80, 60, 40, 30, 20};
@@ -308,9 +313,11 @@ static void styles() {
     require(first_notes(arp::DownUp, {60, 67}, 4) == Notes({67, 60, 67, 60}));
     require(first_notes(arp::DownUp, {60}, 3) == Notes({60, 60, 60}));
 
-    // STYLE lists the shared patterns in the shared order, from UP.
+    // STYLE's knob runs from PINKY to CHD/1, with UP second (see kStyleOrder).
     Host order_check;
     order_check.set(1, 0, arp::kStyles);
+    require(arp::read_params(order_check.controls).style == arp::Pinky);
+    order_check.set(1, 1, arp::kStyles);
     require(arp::read_params(order_check.controls).style == arp::Up);
     order_check.set(1, arp::kStyles - 1, arp::kStyles);
     require(arp::read_params(order_check.controls).style == arp::ChordThenUp);
@@ -594,36 +601,98 @@ static void screen() {
     require(std::strcmp(bottom.text, "C-1") == 0);
 }
 
-// Projects saved with 1.0 (seven styles) keep their STYLE: its seven bucket
-// centres and its untouched default. Every 1.1 centre, and 1.1's default, read
-// as before.
+// ---- STYLE in saved projects ----
+
+static std::string style_caption(i32 word) {
+    Host h;
+    h.controls.value[1] = word;
+    player::Display d = {};
+    arp::display(h.state, h.controls, d);
+    return d.values[1];
+}
+
+// A definition label as the header shows it: lower case, and '-' between
+// two parts as '/' (definition labels cannot hold '/'); a final '-' stays.
+static std::string shown(std::string label) {
+    std::transform(label.begin(), label.end(), label.begin(), ::tolower);
+    for (size_t i = 0; i + 1 < label.size(); ++i)
+        if (label[i] == '-') label[i] = '/';
+    return label;
+}
+
+static i32 turn(i32 word, i32 detents) {
+    return opxy::platform::player_enum_turn(word, arp::kStyles, detents);
+}
+
+static i32 centre(u32 choice, u32 choices) {
+    const u32 width = 0x7fffffffu / choices;
+    return static_cast<i32>(choice * width + width / 2);
+}
+
+// STYLE's labels in definition.json, in knob order.
+static std::vector<std::string> definition_styles() {
+    std::string path = __FILE__;
+    path = path.substr(0, path.rfind('/')) + "/../definition.json";
+    std::ifstream file(path);
+    require(file.good());
+    std::stringstream text;
+    text << file.rdbuf();
+    const std::string s = text.str();
+    const size_t style = s.find("\"id\": \"style\"");
+    const size_t open = s.find('[', style), close = s.find(']', open);
+    std::vector<std::string> out;
+    for (size_t q = s.find('"', open); q < close; q = s.find('"', s.find('"', q + 1) + 1))
+        out.push_back(s.substr(q + 1, s.find('"', q + 1) - q - 1));
+    return out;
+}
+
+// A project saved with 1.0 (seven styles) loads, shows and edits its STYLE
+// the same way through the SDK's enum editor: from the first detent either
+// way the knob moves to the neighbouring choice it shows, and the word it
+// stores reloads as that choice.
 static void saved_styles() {
+    // The definition, the header and the code agree on the knob order.
+    const std::vector<std::string> labels = definition_styles();
+    require(labels.size() == arp::kStyles);
+    for (u32 slot = 0; slot < arp::kStyles; ++slot) require(style_caption(centre(slot, arp::kStyles)) == shown(labels[slot]));
     const u32 legacy[7] = {arp::Up, arp::Down, arp::UpDown, arp::DownUp, arp::Order, arp::Random, arp::Chord};
-    for (u32 i = 0; i < 7; ++i) {
+    std::vector<i32> words;
+    for (u32 i = 0; i < 7; ++i) words.push_back(centre(i, 7));  // turned in 1.0
+    words.push_back(static_cast<i32>(0.071429 * 2147483647.0));        // 1.0's untouched default
+    words.push_back(static_cast<i32>(0.071429 * 2147483647.0 + 0.5));
+    for (u32 w = 0; w < words.size(); ++w) {
+        const u32 pattern = w < 7 ? legacy[w] : arp::Up;
+        const u32 slot = arp::style_slot(pattern);
         Host old;
-        old.set(1, i, 7);
-        require(arp::read_params(old.controls).style == legacy[i]);
-    }
-    for (double fallback : {0.071429, 0.025}) {  // 1.0's default, then 1.1's
-        for (i32 word : {static_cast<i32>(fallback * 2147483647.0), static_cast<i32>(fallback * 2147483647.0 + 0.5)}) {
-            Host fresh;
-            fresh.controls.value[1] = word;
-            require(arp::read_params(fresh.controls).style == arp::Up);
+        old.controls.value[1] = words[w];
+        // Loading: it plays and shows its 1.0 pattern.
+        require(arp::read_params(old.controls).style == pattern);
+        require(style_caption(words[w]) == shown(labels[slot]));
+        // The SDK's editor places the old word in the same slot the player reads.
+        require(player::choice(words[w], arp::kStyles) == slot);
+        // The first detent each way, then saving and reloading that word.
+        for (i32 detents : {1, -1, 3, -3}) {
+            const i32 edited = turn(words[w], detents);
+            const i32 want = std::max(0, std::min(static_cast<i32>(arp::kStyles) - 1, static_cast<i32>(slot) + detents));
+            require(edited == centre(static_cast<u32>(want), arp::kStyles));
+            Host reloaded;
+            reloaded.controls.value[1] = edited;
+            require(arp::read_params(reloaded.controls).style == arp::kStyleOrder[want]);
+            require(style_caption(edited) == shown(labels[want]));  // the neighbour the knob showed
         }
     }
-    for (u32 i = 0; i < arp::kStyles; ++i) {
-        Host now;
-        now.set(1, i, arp::kStyles);
-        require(arp::read_params(now.controls).style == 1 + i);
+    // From a 1.0 DOWN, one detent clockwise is STD- and one counterclockwise STU-:
+    // the choices shown next to it.
+    require(style_caption(turn(centre(1, 7), 1)) == "std-" && style_caption(turn(centre(1, 7), -1)) == "stu-");
+    // Every 1.1 choice steps to its neighbours, and its default is UP.
+    for (u32 slot = 0; slot < arp::kStyles; ++slot) {
+        const i32 word = centre(slot, arp::kStyles);
+        if (slot + 1 < arp::kStyles) require(turn(word, 1) == centre(slot + 1, arp::kStyles));
+        if (slot) require(turn(word, -1) == centre(slot - 1, arp::kStyles));
     }
-    // No 1.0 centre is a 1.1 centre, which is what tells them apart.
-    for (u32 i = 0; i < 7; ++i)
-        for (u32 j = 0; j < arp::kStyles; ++j) {
-            Host a, b;
-            a.set(1, i, 7);
-            b.set(1, j, arp::kStyles);
-            require(a.controls.value[1] != b.controls.value[1]);
-        }
+    Host fresh;
+    fresh.controls.value[1] = static_cast<i32>(0.075 * 2147483647.0 + 0.5);
+    require(arp::read_params(fresh.controls).style == arp::Up);
 }
 
 int main() {

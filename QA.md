@@ -31,7 +31,7 @@ Where a check uses a chord, step-sequence C, E, G into step 1 with a note length
 ## Controls and screen
 
 10. **Page switching.** Press any encoder. Pass: the header switches pages, and all eight names and values read correctly.
-11. **Full range of every control.** Pass: one value per detent. GATE steps `10%` to `100%`. RATE shows `1/2t` to `1/32t`, and STYLE shows `up` to `chd/1` (20 patterns), without touching the next column. CHANCE runs `0%` to `100%`, then `95%*` to `0%*`.
+11. **Full range of every control.** Pass: one value per detent. GATE steps `10%` to `100%`. RATE shows `1/2t` to `1/32t`, and STYLE shows `pinky` to `chd/1` (20 patterns, in the order the README gives), without touching the next column. CHANCE runs `0%` to `100%`, then `95%*` to `0%*`.
 12. **Limits.** STEPS 16, HITS 12, ROTATE 10, then STEPS 6. Pass: HITS and ROTATE show `6` and `5`, and the ring shows a valid pattern.
 13. **Playhead.** STEPS 16, HITS 5, hold a key. Pass: exactly one inner tick shows, visiting all 16 positions in order. The black covers hiding the other ticks are invisible against the black page.
 14. **Layout.** Pass: the ring and the centre note sit below the header and read clearly.
@@ -55,9 +55,13 @@ Where a check uses a chord, step-sequence C, E, G into step 1 with a note length
 26. **Slowest.** About 40 BPM, `1/2t`, GATE `100%`, hold two keys. Pass: notes change on time without overlapping or hanging.
 27. **Saved project on a new build.** Reopen the project from check 15. Pass: the arp and all eight values return.
 28. **Fresh start.** Release all keys, then press one. Pass: the first note comes at once, and the tick starts at the top of the ring.
-29. **A 1.0 project keeps its STYLE.** On a 1.0.0 build, save one project with STYLE `rand` and one where STYLE was never turned. Install this build and open both. Pass: STYLE shows `rand` and `up`, and plays them. Then turn STYLE one click each way from `rand`: it moves to `rand` or `std+` (the first click starts from where the 1.0 value sits among the 20 choices), and after that one pattern per click.
+29. **A 1.0 project keeps its STYLE.** On a 1.0.0 build, save one project with STYLE `down`, one with `rand`, and one where STYLE was never turned. Install this build and open each. Pass: STYLE shows and plays `down`, `rand` and `up`. From the first click it moves to the neighbour shown on the knob: `down` one click right is `std-`, left `stu-`; `rand` right `shuf`, left `divrg`; `up` right `stu+`, left `pinky`. Save, reopen: the new STYLE returns.
 
 ## Results
+
+### 1.1.2
+
+1.1.2 changes only the order of STYLE's 20 choices (so a 1.0 project loads, shows and edits its STYLE consistently from the first turn) and removes 1.1.1's special decoding. The patterns are unchanged. Host tests drive the SDK's enum editor (`player_enum_turn`) through load, first turn each way and reload for every 1.0 value. Check 29 (as revised for 1.1.2) has not been run on the device; checks 1 to 28 carry over from 1.1.0.
 
 ### 1.1.1
 

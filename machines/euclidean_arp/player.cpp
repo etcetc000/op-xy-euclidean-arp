@@ -79,20 +79,23 @@ inline u32 smaller(u32 a, u32 b) { return a < b ? a : b; }
 inline u32 divide(u32 n, u32 d) { return n == d ? 1 : opxy::divide::quotient16(n, d); }
 inline u32 modulo(u32 n, u32 d) { return n - d * divide(n, d); }
 
-// STYLE grew from 7 patterns (1.0) to 20 (1.1). The SDK stores a turned enum
-// as the exact centre of its choice's bucket, and no 7-choice centre is a
-// 20-choice centre, so a word that is not one of the twenty centres was saved
-// by 1.0 (one of its seven centres, or its untouched default). It keeps its
-// 1.0 pattern: up, down, up/dn, dn/up, order, rand, chord.
-const u32 kLegacyStyles = 7;
-const u8 kLegacyStyle[kLegacyStyles] = {Up, Down, UpDown, DownUp, Order, Random, Chord};
+// STYLE's knob order. STYLE grew from 7 patterns (1.0) to 20 (1.1). A
+// project stores a choice as the centre of its bucket, and 1.0's seven
+// centres fall in 1.1's buckets 1, 4, 7, 9, 12, 15 and 18, so those slots
+// hold 1.0's seven patterns in 1.0's order: up, down, up/dn, dn/up, order,
+// rand, chord. A 1.0 project then loads, shows and steps through the SDK's
+// enum editor exactly as a new one does, from the first turn. The other slots
+// keep related patterns together. The patterns are those of Chain Arp, Seed
+// Arp and Twin Arp; only their order on this knob differs.
+const u8 kStyleOrder[kStyles] = {Pinky,   Up,     Stair,   StairUpFalling, Down,       StairDownFalling, StairDownRising,
+                                 UpDown,  UpDownBoth, DownUp, DownUpBoth,  Thumb,      Order,            Converge,
+                                 Diverge, Random, Shuffle, Drunk,          Chord,      ChordThenUp};
 
-inline u32 read_style(i32 value) {
-    using opxy::player::choice;
-    const u32 bucket = choice(value, kStyles);
-    const u32 width = 0x7fffffffu / kStyles;
-    if (static_cast<u32>(value) == bucket * width + width / 2) return 1 + bucket;
-    return kLegacyStyle[choice(value, kLegacyStyles)];
+// The knob slot of a pattern (for tests and the header).
+inline u32 style_slot(u32 pattern) {
+    u32 slot = 0;
+    while (slot + 1 < kStyles && kStyleOrder[slot] != pattern) ++slot;
+    return slot;
 }
 
 inline Params read_params(const Controls& c) {
@@ -101,7 +104,7 @@ inline Params read_params(const Controls& c) {
     static const u16 rates[kRates] = {320, 240, 160, 120, 80, 60, 40, 30, 20};
     Params p;
     p.rate = rates[choice(c.value[0], kRates)];
-    p.style = read_style(c.value[1]);
+    p.style = kStyleOrder[choice(c.value[1], kStyles)];
     p.octaves = 1 + choice(c.value[2], kOctaves);
     p.gate = 10 + 5 * choice(c.value[3], 19);
     p.steps = 1 + choice(c.value[4], kMaxSteps);
